@@ -66,7 +66,7 @@ function evalWin(D,L,n,w,kind,K,Wn){const rows=[];let h=0,b=0;
   key=kind=='st'?act.join(''):kind=='bx'?[...act].sort((x,y)=>x-y).join(''):act.slice(1).join(''),ok=f.some(x=>x.join('')==key);
   if(ok)h++;b+=base(kind,f,L);rows.push({act:act.join(''),f,key,hit:ok})}
  return{rows,h,t:rows.length,b:rows.length?b/rows.length:0}}
-const _ev=evalWin,_c={};evalWin=(D,L,n,w,kind,K,Wn)=>{if(w!==W.ai)return _ev(D,L,n,w,kind,K,Wn);const k=[L,kind,K,Wn,D.length].join();return _c[k]||(_c[k]=_ev(D,L,n,w,kind,K,Wn))};
+const _ev=evalWin,_c={};evalWin=(D,L,n,w,kind,K,Wn)=>{if(w!==W.ai)return _ev(D,L,n,w,kind,K,Wn);const k=[L,kind,K,Wn,D.length,D[D.length-1].join('')].join();return _c[k]||(_c[k]=_ev(D,L,n,w,kind,K,Wn))};
 function render(){
  const L=S.t,D=S.D[L],n=Math.min(S.n,D.length),pos=L==3?['百','十','一']:['千','百','十','一'];let h='';
  const sc=scoreAll(D,L,n,W[S.w]);
@@ -103,7 +103,7 @@ function render(){
   <table><tr><th>回</th><th>当選</th><th>予報</th><th></th></tr>${r.rows.slice().reverse().map((x,j)=>`<tr><td>${j?j+'回前':'最新'}</td><td><b>${x.act}</b></td><td style="text-align:left">${x.f.map(f=>`<span class="chip ${f.join('')==x.key?'hl':''}">${f.join('')}</span>`).join(' ')}</td><td>${x.hit?'◯':'×'}</td></tr>`).join('')}</table>
   ${S.rk=='mi'?'<p class="mu">ミニは、当選番号の下2桁（十の位と一の位）が並びも含めて一致すると的中です。</p>':''}</div>`}
   if(S.tab=='set'){h+=`<div class="card"><h2>表示設定</h2><label>テーマ</label><select onchange="S.theme=this.value;save();render()">${[['auto','自動'],['light','ライト'],['dark','ダーク']].map(([v,l])=>`<option value="${v}" ${S.theme==v?'selected':''}>${l}</option>`).join('')}</select>
-  <p class="mu">データ最終更新：${S.upd||'未更新（サンプル）'}／保持件数：${D.length}件／ご利用期限：${S.exp||'なし'}</p><button class="btn" onclick="logout()">ログアウト</button></div>`}
+  <p class="mu">データ最終更新：${S.upd||'未更新（サンプル）'}／保持件数：${D.length}件／ご利用期限：${S.exp||'なし'}</p><button class="btn" onclick="remote()">データを再読み込み</button> <button class="btn" style="background:var(--mu);border-color:var(--mu)" onclick="logout()">ログアウト</button></div>`}
  const sam=S.sam[L]?'<div class="warn">現在はサンプルデータ（疑似乱数）で動いています。設定から実際の当選番号を取り込むと、実データで分析します。</div>':'';
  $('#app').innerHTML=`<header><h1>Numbers Analyzer ｜ 綜合予報</h1><div class="seg">${[3,4].map(t=>`<button class="${S.t==t?'on':''}" onclick="S.t=${t};save();render()">ナンバーズ${t}</button>`).join('')}</div></header>
  <main>${sam}${h}<p class="mu">※当選を保証するものではなく、過去の出目を整理した参考情報です。抽選は毎回独立しており、購入は無理のない範囲でお願いします。</p></main>
@@ -126,9 +126,11 @@ function gate(msg){shell('<div class="card"><h2>Numbers Analyzer ログイン</h
 async function doLogin(){const i=$('#lid').value.trim(),p=$('#lpw').value;if(!i||!p){$('#lm').textContent='IDとパスワードを入力してください。';return}
  $('#lb').disabled=true;$('#lm').textContent='確認しています…';
  try{const r=await call({a:'login',id:i,pw:p});if(r.token){T=r.token;try{localStorage.setItem(TK,T)}catch(e){}await remote()}else gate(r.err||'ログインできませんでした。')}catch(e){gate('通信に失敗しました。もう一度お試しください。')}}
-async function remote(){shell('<p class="mu">読み込み中…</p>');
- try{const d=await call({a:'data',t:T});if(d.err){logout(d.err);return}S.D={3:d[3],4:d[4]};S.sam={3:0,4:0};S.upd=d.upd||'';S.exp=d.exp||'';render()}
- catch(e){shell('<div class="card"><p>通信に失敗しました。</p><button class="btn" onclick="remote()">もう一度読み込む</button></div>')}}
+let LT=0;
+async function remote(q){if(!q)shell('<p class="mu">読み込み中…</p>');
+ try{const d=await call({a:'data',t:T});if(d.err){logout(d.err);return}S.D={3:d[3],4:d[4]};S.sam={3:0,4:0};S.upd=d.upd||'';S.exp=d.exp||'';S.sy=d.sy||'';S.er=d.er||'';LT=Date.now();render()}
+ catch(e){if(!q)shell('<div class="card"><p>通信に失敗しました。</p><button class="btn" onclick="remote()">もう一度読み込む</button></div>')}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&T&&LT&&Date.now()-LT>300000)remote(true)});
 function logout(msg){T='';try{localStorage.removeItem(TK)}catch(e){}gate(typeof msg=='string'?msg:'')}
 function boot(){if(!/^https:\/\//.test(API)){shell('<div class="card">設定が未完了です。config.js に、ウェブアプリのURLを貼り付けてください。</div>');return}T?remote():gate()}
 boot();
