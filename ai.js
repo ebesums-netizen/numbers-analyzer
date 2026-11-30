@@ -4,7 +4,7 @@ const nm1=a=>{const lo=Math.min(...a),hi=Math.max(...a);return a.map(v=>hi==lo?.
 const sigName={3:{'3':'トリプル','21':'ダブル','111':'ばらばら'},4:{'4':'クアドラプル','31':'トリプル','22':'ツーダブル','211':'ダブル','1111':'ばらばら'}};
 const sig=c=>{const m={};c.forEach(d=>m[d]=(m[d]||0)+1);return Object.values(m).sort((a,b)=>b-a).join('')};
 const cmp=z=>.4*z.pos+.2*z.cyc+.1*z.trd+.1*z.dif;
-function aiModel(D,L){if(D._m&&D._m.N==D.length&&D._m.L==L)return D._m;const N=D.length,M={N,L,P:[],sumH:{},hlH:{},oeH:{},tyH:{},kH:{},kLast:{}},mw=x=>Math.max(1,Math.min(x,N));
+function aiModel(D,L){if(D._m&&D._m.N==D.length&&D._m.L==L&&D._m.lf==D[D.length-1].join(''))return D._m;const N=D.length,M={N,L,lf:D[D.length-1].join(''),P:[],sumH:{},hlH:{},oeH:{},tyH:{},kH:{},kLast:{}},mw=x=>Math.max(1,Math.min(x,N));
  for(let p=0;p<L;p++){const st=[];
   for(let d=0;d<10;d++){let c=0,pv=-1,mx=0,mn=1e9;const w={};AW.forEach(x=>w[x]=0);
    for(let i=0;i<N;i++)if(D[i][p]==d){c++;if(pv>=0){mx=Math.max(mx,i-pv);mn=Math.min(mn,i-pv)}pv=i;AW.forEach(x=>{if(i>=N-x)w[x]++})}
@@ -33,7 +33,7 @@ const rk=i=>i<20?'S':i<70?'A':'B';
 function aiHome(D,L){const M=aiModel(D,L),R=aiRank(M),N=M.N,top=(a,f,k)=>[...a].sort(f).slice(0,k).map(s=>s.d).join('・');
  const hc=M.P.map((q,i)=>`<tr><th>${PN[L][i]}</th><td>${top(q.st,(a,b)=>b.trd-a.trd,2)}</td><td>${top(q.st,(a,b)=>b.cur/b.avg-a.cur/a.avg,2)}</td></tr>`).join('');
  const ty=Object.entries(sigName[L]).filter(([k])=>k!='1'.repeat(L)).map(([k,nm])=>{const c=M.tyH[k]||0,avg=c?N/c:0;let cur=N;for(let i=N-1;i>=0;i--)if(sig(D[i])==k){cur=N-1-i;break}return`<tr><td>${nm}</td><td>${(c/N*100).toFixed(1)}%</td><td>${avg.toFixed(1)}</td><td>${cur}</td><td><b>${avg?(cur/avg).toFixed(2):'-'}</b></td></tr>`}).join('');
- return`<div class="card"><h2>最新の当選番号</h2><b class="num">${D[N-1].join('')}</b></div>
+ return`<div class="card"><h2>最新の当選番号</h2><b class="num">${D[N-1].join('')}</b><p class="mu">データ：${S.upd||'-'}／自動取得：${S.sy||'不明'}${S.er?'／取得エラー：'+S.er:''}</p></div>
  <div class="card"><h2>ストレート予想（上位5）</h2>${R.st.slice(0,5).map(([c,f])=>card(c.join(''),f,100,'AI総合 S')).join('')}</div>
  <div class="card"><h2>ボックス予想（上位5）</h2>${R.bx.slice(0,5).map(([c,f])=>card(c.join(''),f,100,'AI総合 S')).join('')}</div>
  <div class="card"><h2>ホット・コールド数字</h2><table><tr><th></th><th>ホット（直近の勢い）</th><th>コールド（周期超過）</th></tr>${hc}</table></div>
